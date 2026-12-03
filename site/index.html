@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoveScope — why did this Solana token move?</title>
+<meta name="description" content="MoveScope decomposes a Solana token's move into SOL beta and a token-specific residual, from CoinGecko data — live in your browser — and refuses to invent causes.">
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #07080d; color: #eceef4;
+    font-family: "Inter", "SF Pro Text", -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  .site-wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+  .site-head { display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; padding: 18px 0 16px; border-bottom: 1px solid #232a3d; flex-wrap: wrap; }
+  .site-brand { font-size: .8rem; font-weight: 800; letter-spacing: .22em;
+    text-transform: uppercase; color: #eceef4; text-decoration: none; }
+  .site-brand i { color: #8b7cf6; font-style: normal; }
+  .site-nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  .site-nav a { color: #8a93a6; text-decoration: none; font-size: .85rem; font-weight: 550; }
+  .site-nav a:hover { color: #8b7cf6; }
+  .site-hero { padding: 64px 0 8px; max-width: 860px; }
+  .site-kicker { font-size: .72rem; font-weight: 750; letter-spacing: .18em;
+    text-transform: uppercase; color: #8b7cf6; margin: 0 0 18px; }
+  .site-h1 { font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 800;
+    letter-spacing: -.03em; line-height: 1.04; margin: 0 0 20px;  }
+  .site-h1 .acc { color: #8b7cf6; }
+  .site-lede { font-size: 1.13rem; line-height: 1.6; color: #8a93a6; margin: 0 0 34px; max-width: 44em; }
+  .site-heronum { display: flex; align-items: flex-end; gap: 18px 44px; flex-wrap: wrap;
+    border-top: 1px solid #232a3d; border-bottom: 1px solid #232a3d; padding: 22px 0 20px; }
+  .site-bignum { font-size: clamp(3.4rem, 9vw, 5.6rem); font-weight: 820;
+    letter-spacing: -.035em; line-height: .95; }
+  .site-bignum.pos { color: #43bd7f; } .site-bignum.neg { color: #e26055; }
+  .site-heroside { padding-bottom: 8px; }
+  .site-heroside .lab { display: block; font-size: .68rem; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase; color: #8a93a6; margin-bottom: 5px; }
+  .site-heroside .val { font-size: 1.06rem; font-weight: 650; line-height: 1.45; }
+  .site-ticker { display: flex; gap: 8px 30px; flex-wrap: wrap; padding: 14px 0 0;
+    font-size: .83rem; color: #8a93a6; }
+  .site-ticker b { color: #eceef4; font-weight: 650; }
+  .site-snap { display: inline-block; margin: 26px 0 0; font-size: .78rem; font-weight: 600;
+    color: #8b7cf6; border: 1px solid #232a3d; border-radius: 999px; padding: 6px 14px; }
+  .site-note { font-size: .82rem; color: #8a93a6; line-height: 1.6; margin: 12px 0 0; max-width: 46em; }
+  .site-sec { padding: 56px 0 0; }
+  .site-sec-h { font-size: .78rem; font-weight: 750; letter-spacing: .17em;
+    text-transform: uppercase; color: #8a93a6; margin: 0 0 8px; }
+  .site-sec-sub { font-size: 1.02rem; color: #8a93a6; line-height: 1.6; margin: 0 0 22px; max-width: 44em; }
+  .rs { border: 1px solid #232a3d; border-radius: 20px; overflow: hidden; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0;
+    border-top: 1px solid #232a3d; }
+  .step { padding: 22px 22px 6px 0; }
+  .step + .step { border-left: 1px solid #232a3d; padding-left: 22px; }
+  .step .no { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; color: #8b7cf6; line-height: 1; }
+  .step h3 { font-size: 1rem; font-weight: 700; margin: 12px 0 7px; letter-spacing: -.01em; }
+  .step p { font-size: .9rem; line-height: 1.6; color: #8a93a6; margin: 0 0 16px; }
+  .runson { border-top: 1px solid #232a3d; }
+  .runrow { display: grid; grid-template-columns: 300px 1fr; gap: 8px 30px;
+    padding: 13px 0; border-bottom: 1px solid #232a3d; }
+  .runrow code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .8rem; color: #eceef4; word-break: break-all; }
+  .runrow span { font-size: .9rem; color: #8a93a6; line-height: 1.55; }
+  .keynote { margin: 22px 0 0; border: 1px solid #232a3d; border-radius: 14px;
+    padding: 18px 22px; font-size: .92rem; line-height: 1.65; color: #8a93a6; }
+  .keynote b { color: #eceef4; }
+  .site-foot { margin: 72px 0 0; border-top: 1px solid #232a3d; padding: 22px 0 40px;
+    display: flex; justify-content: space-between; gap: 12px 30px; flex-wrap: wrap;
+    font-size: .83rem; color: #8a93a6; }
+  .site-foot a { color: #8a93a6; }
+  @media (max-width: 720px) {
+    .runrow { grid-template-columns: 1fr; }
+    .step + .step { border-left: none; padding-left: 0; }
+    .site-hero { padding-top: 44px; }
+  }
+
+/* ---- embedded report (the project's own redesigned report design) ---- */
+:root {
+    --ink: #0a0c11;
+    --surface: #10131c;
+    --surface2: #141927;
+    --line: #232a3d;
+    --line-soft: #1a2030;
+    --text: #eceef4;
+    --body: #b7becd;
+    --muted: #7d8698;
+    --accent: #8b7cf6;
+    --accent-ink: #c9c2fb;
+    --pos: #43bd7f;
+    --neg: #e26055;
+  }
+.rs, .rs * { box-sizing: border-box; }
+.rs { background: var(--ink); color: var(--text);
+    font-family: "Inter", "SF Pro Text", -apple-system,
+    "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial,
+    sans-serif; margin: 0; padding: 40px 24px 64px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased; }
+.rs main { max-width: 920px; margin: 0 auto; }
+.rs .brandbar { display: flex; justify-content: space-between;
+    align-items: baseline; gap: 16px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--line); }
+.rs .brand { font-size: .78rem; font-weight: 800;
+    letter-spacing: .22em; text-transform: uppercase; }
+.rs .brand i { color: var(--accent); font-style: normal; }
+.rs .brand-meta { color: var(--muted); font-size: .78rem;
+    letter-spacing: .04em; white-space: nowrap; }
+.rs h1 { font-size: 2.1rem; font-weight: 750; letter-spacing: -.022em;
+    line-height: 1.12; margin: 26px 0 8px; }
+.rs h2 { font-size: .8rem; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--muted);
+    margin: 44px 0 14px; }
+.rs .sub { color: var(--muted); font-size: .88rem; line-height: 1.6; }
+.rs .sub code { color: var(--body); font-size: .8rem;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    word-break: break-all; }
+.rs .hero { background: linear-gradient(180deg, var(--surface2),
+    var(--surface)); border: 1px solid var(--line);
+    border-radius: 18px; padding: 30px 32px 26px; margin: 24px 0 0; }
+.rs .hero-row { display: flex; align-items: flex-start;
+    gap: 12px 34px; flex-wrap: wrap; }
+.rs .hero-num { font-size: clamp(3.2rem, 8vw, 4.6rem);
+    font-weight: 800; letter-spacing: -.03em; line-height: .98;
+    flex: none; font-variant-numeric: tabular-nums; }
+.rs .hero-num.pos { color: var(--pos); }
+.rs .hero-num.neg { color: var(--neg); }
+.rs .hero-side { flex: 1 1 320px; min-width: 260px; padding-top: 6px; }
+.rs .headline { font-size: 1.24rem; line-height: 1.45; margin: 0;
+    font-weight: 550; letter-spacing: -.008em; }
+.rs .hero-chip { margin-top: 16px; }
+.rs .chip { display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 12px 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(139,124,246,.5);
+    background: rgba(139,124,246,.12); color: var(--accent-ink);
+    font-size: .82rem; font-weight: 650; line-height: 1.3; }
+.rs .chip::before { content: ""; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--accent); flex: none; }
+.rs .decomp { margin: 26px 0 2px; padding-top: 20px;
+    border-top: 1px solid var(--line-soft); }
+.rs .decomp-cap { font-size: .72rem; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px; }
+.rs .decomp .bar { display: flex; height: 26px; border-radius: 7px;
+    overflow: hidden; background: #0c0f18;
+    border: 1px solid var(--line-soft); }
+.rs .seg { display: flex; align-items: center; justify-content: center;
+    min-width: 0; }
+.rs .seg span { font-size: .76rem; font-weight: 700; color: #0b0f1c;
+    white-space: nowrap; padding: 0 8px; }
+.rs .seg-sol { background: #5d5680; }
+.rs .seg-sol span { color: #e9e5fb; }
+.rs .seg-res { background: var(--accent); }
+.rs .seg.neg { background-image: repeating-linear-gradient(45deg,
+    rgba(9,11,17,.42) 0 6px, transparent 6px 12px); }
+.rs .legend { display: flex; flex-wrap: wrap; gap: 6px 24px;
+    margin-top: 10px; font-size: .84rem; color: var(--muted); }
+.rs .legend .li { display: inline-flex; align-items: center; gap: 7px; }
+.rs .legend b { color: var(--text); font-weight: 650; }
+.rs .legend .total { margin-left: auto; }
+.rs .sw { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.rs .sw-sol { background: #5d5680; }
+.rs .sw-res { background: var(--accent); }
+.rs .band { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.3fr;
+    margin-top: 22px; border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line); }
+.rs .band .stat { padding: 16px 18px 15px; }
+.rs .band .stat + .stat { border-left: 1px solid var(--line-soft); }
+.rs .band b { display: block; font-size: 1.32rem; font-weight: 700;
+    margin-top: 6px; letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums; }
+.rs .band .lab { color: var(--muted); font-size: .7rem; font-weight: 650;
+    text-transform: uppercase; letter-spacing: .11em; }
+.rs .band .stat .chip { margin-top: 8px; }
+.rs .card { background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px 24px 16px; margin: 12px 0; }
+.rs .card-head { display: flex; align-items: center; gap: 12px;
+    margin-bottom: 9px; }
+.rs .card h3 { margin: 0; font-size: 1.02rem; font-weight: 650;
+    letter-spacing: -.005em; }
+.rs .tag { flex: none; font-size: .66rem; font-weight: 750;
+    letter-spacing: .13em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 5px; color: var(--muted);
+    border: 1px solid var(--line); background: var(--surface2); }
+.rs .kind-flag .tag { color: #e7b958; border-color: rgba(231,185,88,.4); }
+.rs .kind-gap .tag { color: #ef8d84; border-color: rgba(239,141,132,.4); }
+.rs .kind-volume .tag, .rs .kind-flow .tag { color: #6fd598;
+    border-color: rgba(111,213,152,.35); }
+.rs .kind-onchain .tag { color: var(--accent-ink);
+    border-color: rgba(139,124,246,.45); }
+.rs .card p { margin: 0 0 12px; line-height: 1.62; color: var(--body);
+    font-size: .96rem; }
+.rs table.ev, .rs table.src { border-collapse: collapse; width: 100%;
+    font-size: .88rem; font-variant-numeric: tabular-nums; }
+.rs table.ev td, .rs table.src td { border-top: 1px solid var(--line-soft);
+    padding: 7px 8px; vertical-align: top; line-height: 1.5; }
+.rs table.ev td:first-child { color: var(--muted); width: 42%;
+    padding-left: 0; }
+.rs table.ev td:last-child, .rs table.src td:last-child {
+    padding-right: 0; }
+.rs table.src td:first-child { color: var(--muted); padding-left: 0;
+    white-space: nowrap; }
+.rs td.url { word-break: break-all; color: var(--accent-ink);
+    font-size: .8rem; }
+.rs td.ts { color: var(--muted); white-space: nowrap; }
+.rs ul.method { margin: 0; padding: 0; list-style: none; }
+.rs ul.method li { display: flex; gap: 18px; align-items: baseline;
+    padding: 13px 0; border-top: 1px solid var(--line-soft); }
+.rs ul.method li:first-child { border-top: 0; padding-top: 2px; }
+.rs .step-no { flex: none; width: 2.2em; font-size: 1.3rem;
+    font-weight: 800; letter-spacing: -.01em; color: var(--accent);
+    font-variant-numeric: tabular-nums; line-height: 1; }
+.rs .step-tx { line-height: 1.6; color: var(--body);
+    font-size: .94rem; }
+.rs footer { margin-top: 44px; color: var(--muted); font-size: .85rem;
+    border-top: 1px solid var(--line); padding-top: 16px;
+    line-height: 1.65; }
+.rs a { color: var(--accent-ink); }
+@media (max-width: 720px) {
+.rs { padding: 26px 14px 44px; }
+.rs h1 { font-size: 1.62rem; }
+.rs .hero { padding: 22px 20px 20px; border-radius: 14px; }
+.rs .headline { font-size: 1.1rem; }
+.rs .band { grid-template-columns: repeat(2, 1fr); }
+.rs .band .stat { border-top: 1px solid var(--line-soft); }
+.rs .band .stat:nth-child(-n+2) { border-top: 0; }
+.rs .band .stat:nth-child(odd) { border-left: 0; }
+.rs .card { padding: 16px 17px 12px; }
+.rs .legend .total { margin-left: 0; }
+.rs td.ts { white-space: normal; }
+.rs .brand-meta { display: none; }
+}
+
+
+/* ---- live tool (added in the interactive rebuild) ---- */
+  .tool { margin: 34px 0 6px; border: 1px solid #232a3d; border-radius: 20px;
+    background: #10131c; padding: 26px 28px 22px; }
+  .tool label.lab { display: block; font-size: .7rem; font-weight: 750;
+    letter-spacing: .14em; text-transform: uppercase; color: #8b7cf6; margin-bottom: 10px; }
+  .tool-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tool-row input[type=text] { flex: 1 1 340px; font: inherit; padding: 14px 16px;
+    border: 1px solid #232a3d; border-radius: 12px; background: #0a0c11; color: #eceef4;
+    min-width: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .92rem; }
+  .tool-row input[type=text]:focus { outline: 2px solid #8b7cf6; outline-offset: 1px; }
+  .tool-row button.go { font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+    background: #8b7cf6; color: #0b0f1c; border: 0; border-radius: 12px; padding: 14px 28px; }
+  .tool-row button.go:hover { background: #a294f8; }
+  .tool-row button.go:disabled { opacity: .55; cursor: wait; }
+  .tool-opts { display: flex; gap: 10px 26px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  .seg-ctl { display: inline-flex; border: 1px solid #232a3d; border-radius: 999px; overflow: hidden; }
+  .seg-ctl button { font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
+    background: transparent; color: #8a93a6; border: 0; padding: 7px 16px; }
+  .seg-ctl button.on { background: #8b7cf6; color: #0b0f1c; }
+  .opt-lab { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8a93a6; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px;
+    font-size: .85rem; color: #8a93a6; }
+  .chipbtn { font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
+    border: 1px solid #232a3d; background: #141927; color: #c9c2fb;
+    border-radius: 999px; padding: 6px 14px; }
+  .chipbtn:hover { border-color: #8b7cf6; }
+  .tool-status { margin: 14px 0 0; font-size: .9rem; color: #8a93a6; min-height: 1.2em; line-height: 1.55; }
+  .tool-status.err { color: #e26055; }
+  .keybox { margin-top: 16px; font-size: .85rem; color: #8a93a6; }
+  .keybox summary { cursor: pointer; font-weight: 600; color: #8b7cf6; }
+  .keybox .krow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .keybox input { flex: 1 1 260px; font: inherit; font-size: .85rem; padding: 9px 12px;
+    border: 1px solid #232a3d; border-radius: 9px; background: #0a0c11; color: #eceef4; min-width: 0; }
+  .keybox button { font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
+    border: 1px solid #232a3d; background: #141927; color: #c9c2fb; border-radius: 9px; padding: 9px 16px; }
+  .keybox p { margin: 8px 0 0; line-height: 1.55; }
+  .live-lab { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .live-pill { display: inline-block; font-size: .76rem; font-weight: 700; color: #c9c2fb;
+    border: 1px solid #232a3d; border-radius: 999px; padding: 5px 13px; background: #10131c; }
+  .errbox { border: 1px solid #5a2b27; background: #1d1215; border-radius: 16px;
+    padding: 22px 26px; color: #d8b4b0; line-height: 1.6; font-size: .98rem; }
+  .errbox b { color: #e26055; }
+  .errbox button { font: inherit; font-weight: 700; cursor: pointer; margin-top: 12px;
+    background: #e26055; color: #fff; border: 0; border-radius: 10px; padding: 10px 22px; }
+  .loading { border: 1px solid #232a3d; border-radius: 16px; padding: 26px;
+    color: #8a93a6; background: #10131c; font-size: .98rem; line-height: 1.6; }
+  @media (max-width: 720px) { .tool { padding: 20px 18px 16px; } }
+  .sib-note { border-left: 3px solid #8b7cf6; padding-left: 14px; }
+</style>
+</head>
+<body>
+<div class="site-wrap">
+  <header class="site-head">
+    <a class="site-brand" href="./">Move<i>Scope</i></a>
+    <nav class="site-nav">
+      <a href="#demo">Analyze a token</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/dhifanka441/movescope">GitHub</a>
+      <a href="https://superteam.fun/earn">Long Tail hackathon</a>
+    </nav>
+  </header>
+
+  <section class="site-hero">
+    <p class="site-kicker">Live tool · AI Agents track</p>
+    <h1 class="site-h1">Why did it move?<br><span class="acc">Decomposed, not narrated.</span></h1>
+    <p class="site-lede">MoveScope is an agent that answers one question with receipts. Paste any Solana token mint and it decomposes the move — <b>live, right here in your browser</b> — into market beta and a token-specific residual, tests volume, buy/sell pressure and liquidity against the token's own baselines, and when the data shows no identifiable driver, it says exactly that instead of inventing one.</p>
+    <p class="site-note sib-note">MoveScope explains price moves. It is not an LP calculator — for position testing see <b>PoolMath</b>, a separate project in the Trading track.</p>
+
+    <form class="tool" id="tool-form">
+      <label class="lab" for="mint-input">Token mint address (Solana)</label>
+      <div class="tool-row">
+        <input type="text" id="mint-input" spellcheck="false" autocomplete="off"
+          placeholder="Paste a Solana token mint address…">
+        <button class="go" id="go-btn" type="submit">Analyze</button>
+      </div>
+      <div class="tool-opts">
+        <span class="opt-lab">Window</span>
+        <span class="seg-ctl" id="window-ctl">
+          <button type="button" data-window="24h" class="on">24h</button>
+          <button type="button" data-window="1h">1h</button>
+        </span>
+      </div>
+      <div class="chips">Trending now:
+        <span id="trend-chips"><span class="opt-lab">loading…</span></span>
+        <button type="button" class="chipbtn" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
+        <button type="button" class="chipbtn" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+      </div>
+      <p class="tool-status" id="tool-status"></p>
+      <details class="keybox">
+        <summary>Have a CoinGecko API key? Use it here (optional)</summary>
+        <div class="krow">
+          <input type="text" id="key-input" spellcheck="false" autocomplete="off" placeholder="CoinGecko API key (Pro / Analyst)">
+          <button type="button" id="key-save">Save key</button>
+          <button type="button" id="key-clear">Remove</button>
+        </div>
+        <p>Stored only in this browser (localStorage) and sent only to CoinGecko. With a key, MoveScope reads CoinGecko's per-token endpoints directly; without one it scans the keyless lists and uses the disclosed GeckoTerminal fallback — the report's coverage note always says which route served it.</p>
+      </details>
+    </form>
+  </section>
+
+  <section class="site-sec" id="demo">
+    <h2 class="site-sec-h">The attribution</h2>
+    <p class="site-sec-sub" id="result-sub">On load, MoveScope decomposes the top trending Solana token automatically — fetched live in your browser, never stored. Ask about your own token above.</p>
+    <div id="result"></div>
+  </section>
+
+  <section class="site-sec" id="how">
+    <h2 class="site-sec-h">How the agent works</h2>
+    <p class="site-sec-sub">&nbsp;</p>
+    <div class="steps">
+<div class="step"><div class="no">01</div><h3>Fetch the move</h3><p>The token's pools, price change, volume and transactions per window come from CoinGecko's onchain data; BTC, SOL and total-market moves provide the beta context.</p></div>
+<div class="step"><div class="no">02</div><h3>Read the chain</h3><p>Solana JSON-RPC reads the mint itself: supply, and whether mint and freeze authority still exist. Holder concentration is reported only when the chain actually answers.</p></div>
+<div class="step"><div class="no">03</div><h3>Decompose, don't narrate</h3><p>Move = SOL beta + token-specific residual. Volume intensity, buy/sell ratio and pool concentration are measured against the token's own baselines — no news, no sentiment, no invented catalysts.</p></div>
+<div class="step"><div class="no">04</div><h3>Cite everything</h3><p>Every figure in the report names the endpoint it came from and when it was fetched. Missing data is reported as missing, with the reason.</p></div>
+    </div>
+  </section>
+
+  <section class="site-sec" id="runs-on">
+    <h2 class="site-sec-h">What it runs on</h2>
+    <p class="site-sec-sub">Every call the analysis actually makes — nothing else is fetched, and every figure in the report cites its source. The Python engine in the repo is the reference implementation; this page runs its JavaScript twin in your browser, with the same decomposition, thresholds and refusal to invent causes.</p>
+    <div class="runson">
+<div class="runrow"><code>GET /coins/markets</code><span>Beta context: BTC and SOL % change over 1h / 24h (CoinGecko, keyless from a browser).</span></div>
+<div class="runrow"><code>GET /global</code><span>Whole-market context: total market-cap change (CoinGecko, keyless).</span></div>
+<div class="runrow"><code>GET /onchain/networks/solana/tokens/{mint}/pools</code><span>The token's pools — price change, volume, transactions, reserves (CoinGecko, with API key).</span></div>
+<div class="runrow"><code>GET /onchain/networks/solana/trending_pools · new_pools</code><span>Keyless pool discovery and the trending pick (CoinGecko lists).</span></div>
+<div class="runrow"><code>GeckoTerminal public API</code><span>Keyless fallback when a mint is not in CoinGecko's lists — CoinGecko's onchain data product, same pool shapes, always disclosed in the report. From a browser this is the usual keyless route, because CoinGecko's onchain endpoints decline keyless browser calls.</span></div>
+<div class="runrow"><code>Solana JSON-RPC</code><span>getAccountInfo and getTokenSupply on the mint; getTokenLargestAccounts best-effort for holder concentration. Browsers read through a CORS-open public RPC first — Solana's canonical public RPC refuses requests that carry a browser Origin header — and the sources table names the endpoint that answered.</span></div>
+    </div>
+    <div class="keynote"><b>Keyless today, more with the key.</b> Without a key, pool data comes from CoinGecko's lists or the disclosed GeckoTerminal fallback, and holder concentration depends on a public RPC that often declines it — the report then says “unavailable” rather than guessing. Paste an Analyst key above and MoveScope reads CoinGecko's per-token endpoints directly, plus list pagination beyond page 1.</div>
+  </section>
+
+  <footer class="site-foot">
+    <span>Built for the CoinGecko Long Tail hackathon. Data by CoinGecko API. Not investment advice.</span>
+    <span><a href="https://github.com/dhifanka441/movescope">GitHub</a> · <a href="https://superteam.fun/earn">Long Tail hackathon</a></span>
+  </footer>
+</div>
+<script>"use strict";
+/* MoveScope — browser twin of the Python engine in this repo
+   (movescope/analyze.py + cli.py + report.py). Same decomposition,
+   same thresholds, same findings wording, same refusal to invent
+   causes. The Python engine is the reference implementation. */
+const CG_PUBLIC = "https://api.coingecko.com/api/v3";
+const CG_PRO = "https://pro-api.coingecko.com/api/v3";
+const GT_BASE = "https://api.geckoterminal.com/api/v2";
+const RPC_ENDPOINTS = [
+  "https://solana-rpc.publicnode.com",
+  "https://api.mainnet-beta.solana.com",
+  "https://solana.api.onfinality.io/public",
+];
+const WINDOWS = {"1h": ["h1", "pct_1h"], "24h": ["h24", "pct_24h"]};
+const VOL_KEYS = ["m5", "m15", "m30", "h1", "h6", "h24"];
+const METHOD = [
+  "Beta = SOL's % change over the same window (CoinGecko /coins/markets); residual = token change - beta.",
+  "Volume intensity compares the last hour's volume with the 24h average hour (CoinGecko onchain pool aggregates).",
+  "Reference pool = the token's largest pool by reserve; volume totals sum every listed pool.",
+  "No news, social or wallet data is used; a move with no signal in this data is reported as unidentified.",
+];
+
+const S = {sources: [], key: ""};
+class CGError extends Error { constructor(status, url, body) { super("HTTP " + status + " for " + url + ": " + String(body).slice(0, 200)); this.status = status; this.url = url; } }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const nowISO = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fnum = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+function group(x, dp) { return x.toLocaleString("en-US", {minimumFractionDigits: dp, maximumFractionDigits: dp}); }
+const pct2 = x => x === null || x === undefined ? "n/a" : (x >= 0 ? "+" : "") + x.toFixed(2) + "%";
+function usdA(x) { // analyze.py _usd
+  if (x === null || x === undefined) return "n/a";
+  if (x >= 1000000) return "$" + group(x / 1000000, 2) + "M";
+  if (x >= 1000) return "$" + group(x, 0);
+  return "$" + group(x, 2);
+}
+const usdR = x => x === null || x === undefined ? "n/a" : "$" + group(x, 0); // report.py usd
+
+async function jget(url, kind, headers) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(url, {headers: headers || {}});
+      if (r.status === 429 && attempt < 2) { await sleep(6000 * (attempt + 1)); continue; }
+      if (!r.ok) { let t = ""; try { t = await r.text(); } catch (e) {} throw new CGError(r.status, url, t); }
+      const data = await r.json();
+      S.sources.push({kind, url, http_status: r.status, fetched_at_utc: nowISO(), from_cache: false});
+      return data;
+    } catch (e) {
+      if (e instanceof CGError) throw e;
+      lastErr = e;
+      if (attempt < 2) { await sleep(1500 * (attempt + 1)); continue; }
+      throw new CGError(0, url, String(e));
+    }
+  }
+  throw lastErr;
+}
+async function cg(path, params) {
+  const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+  if (S.key) {
+    try { return await jget(CG_PRO + path + qs, "coingecko_api", {"x-cg-pro-api-key": S.key}); }
+    catch (e) { /* fall through to the keyless public route */ }
+  }
+  return await jget(CG_PUBLIC + path + qs, "coingecko_api");
+}
+const gt = (path, params) => jget(GT_BASE + path + (params ? "?" + new URLSearchParams(params).toString() : ""), "geckoterminal_public");
+const trendingPoolsCG = p => cg("/onchain/networks/solana/trending_pools", {page: p});
+const newPoolsCG = p => cg("/onchain/networks/solana/new_pools", {page: p});
+const tokenPoolsKeyed = m => cg("/onchain/networks/solana/tokens/" + m + "/pools", {sort: "reserve_in_usd_desc"});
+const tokenInfoKeyed = m => cg("/onchain/networks/solana/tokens/" + m);
+const gtTokenPools = m => gt("/networks/solana/tokens/" + m + "/pools");
+const gtTokenInfo = m => gt("/networks/solana/tokens/" + m);
+const gtTrendingPools = () => gt("/networks/solana/trending_pools");
+
+async function rpcCall(method, params, attempts) {
+  attempts = attempts == null ? 3 : attempts;
+  let lastErr = "";
+  for (const ep of RPC_ENDPOINTS) {
+    for (let i = 0; i < attempts; i++) {
+      try {
+        const r = await fetch(ep, {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})});
+        const j = await r.json();
+        if (j.error) { lastErr = JSON.stringify(j.error); if (i < attempts - 1) await sleep(2000 * (i + 1)); continue; }
+        S.sources.push({kind: "solana_rpc", url: ep, method, fetched_at_utc: nowISO(), from_cache: false});
+        return j.result;
+      } catch (e) { lastErr = String(e); if (i < attempts - 1) await sleep(1500 * (i + 1)); }
+    }
+  }
+  throw new Error("RPC " + method + " failed: " + lastErr);
+}
+function rawToUi(raw, decimals) {
+  const s = String(raw);
+  if (!decimals) return Number(s);
+  const padded = s.padStart(decimals + 1, "0");
+  return Number(padded.slice(0, -decimals) + "." + padded.slice(-decimals));
+}
+async function mintInfo(mint) {
+  const acc = await rpcCall("getAccountInfo", [mint, {encoding: "jsonParsed"}]);
+  if (!acc || !acc.value || !acc.value.data || !acc.value.data.parsed) throw new Error("RPC getAccountInfo returned no mint data");
+  const info = acc.value.data.parsed.info;
+  let supplyUi;
+  try { supplyUi = parseFloat((await rpcCall("getTokenSupply", [mint])).value.uiAmountString); }
+  catch (e) { supplyUi = rawToUi(info.supply, info.decimals); }
+  return {decimals: info.decimals, supply_raw: info.supply, supply_ui: supplyUi,
+    mint_authority: info.mintAuthority != null ? info.mintAuthority : null,
+    freeze_authority: info.freezeAuthority != null ? info.freezeAuthority : null};
+}
+async function largestAccounts(mint, supplyUi) {
+  let res;
+  try { res = await rpcCall("getTokenLargestAccounts", [mint], 1); } catch (e) { return null; }
+  const amounts = res.value.map(a => parseFloat(a.uiAmountString)).sort((a, b) => b - a);
+  if (!amounts.length || supplyUi <= 0) return null;
+  return {accounts_returned: amounts.length, top1_pct: 100.0 * amounts[0] / supplyUi,
+    top10_pct: 100.0 * amounts.slice(0, 10).reduce((a, b) => a + b, 0) / supplyUi};
+}
+
+/* ---- pool fetching (mirrors cli.py) ---- */
+function normalizePool(raw) {
+  const a = raw.attributes || {}, rel = raw.relationships || {};
+  const mintOf = side => { const rid = ((rel[side] || {}).data || {}).id || ""; return rid.includes("_") ? rid.split("_").slice(1).join("_") : rid; };
+  const pct = {}, vol = {};
+  for (const k of VOL_KEYS) {
+    pct[k] = fnum((a.price_change_percentage || {})[k]);
+    vol[k] = fnum((a.volume_usd || {})[k]);
+  }
+  return {address: a.address, name: a.name, dex: ((rel.dex || {}).data || {}).id,
+    created_at: a.pool_created_at, base_mint: mintOf("base_token"), quote_mint: mintOf("quote_token"),
+    price_usd: fnum(a.base_token_price_usd), reserve_usd: fnum(a.reserve_in_usd),
+    fdv_usd: fnum(a.fdv_usd), market_cap_usd: fnum(a.market_cap_usd),
+    pct, vol, txns: a.transactions || {}};
+}
+const symbolFromPoolName = name => name ? name.split("/")[0].trim() : "?";
+
+async function fetchPoolsKeyless(mint) {
+  const found = [];
+  let kindUsed = null;
+  outer:
+  for (const [kind, fn, pages] of [["trending", trendingPoolsCG, 3], ["new", newPoolsCG, 2]]) {
+    for (let page = 1; page <= pages; page++) {
+      let data;
+      try { data = await fn(page); } catch (e) { break; }
+      for (const raw of (data.data || [])) {
+        const p = normalizePool(raw);
+        if (mint === p.base_mint || mint === p.quote_mint) found.push(p);
+      }
+      if (found.length) { kindUsed = kind; break outer; }
+    }
+  }
+  if (found.length) {
+    return [found, "Keyless mode: pool(s) found in CoinGecko's " + kindUsed + " pool list; the per-token pools endpoint requires an API key, so pool coverage may be partial.", null];
+  }
+  let pools = [], info = null;
+  try { pools = (await gtTokenPools(mint)).data.map(normalizePool); } catch (e) { pools = []; }
+  try { info = (await gtTokenInfo(mint)).data.attributes; } catch (e) { info = null; }
+  const note = "Keyless mode: mint not present in CoinGecko's trending/new pool lists, so pools came from the GeckoTerminal public API (CoinGecko's onchain data product). With an API key, MoveScope uses api.coingecko.com directly.";
+  return [pools, note, info];
+}
+async function fetchPoolsKeyed(mint) {
+  const pools = (await tokenPoolsKeyed(mint)).data.map(normalizePool);
+  let info = null;
+  try { info = (await tokenInfoKeyed(mint)).data.attributes; } catch (e) { info = null; }
+  return [pools, "CoinGecko per-token pools endpoint (API key).", info];
+}
+async function fetchPools(mint) {
+  if (S.key) { try { return await fetchPoolsKeyed(mint); } catch (e) { return await fetchPoolsKeyless(mint); } }
+  return await fetchPoolsKeyless(mint);
+}
+async function fetchTrendingPools() {
+  // CG list first (works keyed / when keyless quota allows); the
+  // GeckoTerminal twin of the same list is the browser-keyless route.
+  try { return (await trendingPoolsCG(1)).data.map(normalizePool); }
+  catch (e) { return (await gtTrendingPools()).data.map(normalizePool); }
+}
+function pickTrending(pools) {
+  let best = null, bestVol = -1;
+  for (const p of pools) {
+    const v = p.vol.h24 || 0;
+    if (p.pct.h24 !== null && v > bestVol) { best = p; bestVol = v; }
+  }
+  return best;
+}
+
+/* ---- attribution (mirrors analyze.py) ---- */
+function analyze(meta, poolsIn, beta, globalChange, onchain, window, coverageNote) {
+  const [wkey, betaKey] = WINDOWS[window];
+  const pools = poolsIn.slice().sort((a, b) => (b.reserve_usd || 0) - (a.reserve_usd || 0));
+  const top = pools.length ? pools[0] : null;
+  const findings = [];
+  const tokenPct = top ? top.pct[wkey] : null;
+  const solPct = beta ? (beta.sol || {})[betaKey] ?? null : null;
+  const btcPct = beta ? (beta.btc || {})[betaKey] ?? null : null;
+  let totalVol = null;
+  if (top) totalVol = pools.reduce((s, p) => s + (p.vol[wkey] || 0), 0);
+  let topVolShare = null;
+  if (top && totalVol) topVolShare = 100.0 * (top.vol[wkey] || 0) / totalVol;
+  const totalReserve = pools.length ? pools.reduce((s, p) => s + (p.reserve_usd || 0), 0) : null;
+  let topReserveShare = null;
+  if (top && totalReserve) topReserveShare = 100.0 * (top.reserve_usd || 0) / totalReserve;
+
+  let spike = null, spikeBasis = "";
+  if (top && top.vol.h24) {
+    if (window === "1h" && top.vol.h1 !== null) { spike = top.vol.h1 / (top.vol.h24 / 24.0); spikeBasis = "last-1h volume vs the average hour of the last 24h"; }
+    else if (window === "24h" && top.vol.h1 !== null) { spike = (top.vol.h1 / top.vol.h24) * 24.0; spikeBasis = "last-1h volume share of the 24h total, scaled so 1.0 = perfectly uniform flow"; }
+  }
+  const tx = top ? (top.txns[wkey] || {}) : {};
+  const buys = tx.buys, sells = tx.sells;
+  const buyRatio = (buys && sells) ? buys / sells : null;
+
+  const betaPp = solPct;
+  let residualPp = null;
+  if (tokenPct !== null && solPct !== null) residualPp = tokenPct - solPct;
+
+  let classification = "insufficient data";
+  if (tokenPct !== null && residualPp !== null) {
+    if (Math.abs(tokenPct) < 3) classification = "no significant move";
+    else if (Math.abs(betaPp) >= 0.6 * Math.abs(tokenPct) && (betaPp > 0) === (tokenPct > 0)) classification = "market-led move";
+    else if (Math.abs(residualPp) >= 0.6 * Math.abs(tokenPct)) classification = "token-specific move";
+    else classification = "mixed market + token-specific move";
+  }
+
+  if (top === null) {
+    findings.push({kind: "gap", title: "No pool data available",
+      detail: "No CoinGecko pool data could be fetched for this mint, so no attribution is possible. MoveScope reports the gap instead of guessing.", evidence: []});
+  } else {
+    findings.push({kind: "decomposition", title: "Move decomposition over " + window,
+      detail: "Token " + pct2(tokenPct) + " = SOL beta " + pct2(betaPp) + " + token-specific residual " + pct2(residualPp) + ". BTC moved " + pct2(btcPct) + " and the total crypto market cap moved " + pct2(globalChange) + " over 24h (context).",
+      evidence: [["token change", pct2(tokenPct)], ["SOL change (beta)", pct2(solPct)], ["residual", pct2(residualPp)], ["classification", classification]]});
+    if (spike !== null) {
+      const hot = spike >= 2.0;
+      findings.push({kind: "volume", title: hot ? "Abnormal volume in the reference pool" : "Volume near its own baseline",
+        detail: "Volume intensity is " + spike.toFixed(2) + "x (" + spikeBasis + "). Window volume across " + pools.length + " listed pool(s): " + usdA(totalVol) + ".",
+        evidence: [["volume intensity", spike.toFixed(2) + "x"], ["volume " + window + " (all pools)", usdA(totalVol)], ["volume " + window + " (reference pool)", usdA(top.vol[wkey])]]});
+    }
+    if (buyRatio !== null) {
+      findings.push({kind: "flow", title: "Buy/sell pressure in the reference pool",
+        detail: buys + " buys vs " + sells + " sells (" + buyRatio.toFixed(2) + " buys per sell), " + (tx.unique_traders !== undefined ? tx.unique_traders : "n/a") + " unique traders in the window.",
+        evidence: [["buys", String(buys)], ["sells", String(sells)], ["buy ratio", buyRatio.toFixed(2)], ["unique traders", String(tx.unique_traders !== undefined ? tx.unique_traders : "n/a")]]});
+    }
+    findings.push({kind: "liquidity", title: "Liquidity depth and pool concentration",
+      detail: "Reference pool (" + top.name + " on " + top.dex + ") holds " + usdA(top.reserve_usd) + " of " + usdA(totalReserve) + " total listed liquidity (" + (topReserveShare === null ? "n/a" : topReserveShare.toFixed(1)) + "%) and " + (topVolShare === null ? "n/a" : topVolShare.toFixed(1)) + "% of window volume.",
+      evidence: [["reference pool reserve", usdA(top.reserve_usd)], ["top-pool reserve share", topReserveShare === null ? "n/a" : topReserveShare.toFixed(1) + "%"], ["top-pool volume share", topVolShare === null ? "n/a" : topVolShare.toFixed(1) + "%"], ["pools listed", String(pools.length)]]});
+    if ((top.reserve_usd || 0) < 100000) {
+      findings.push({kind: "flag", title: "Thin liquidity amplifies moves",
+        detail: "Reference-pool liquidity under $100k means modest order flow moves the price a lot; part of this move may be mechanical slippage rather than new information.",
+        evidence: [["reference pool reserve", usdA(top.reserve_usd)]]});
+    }
+    if (top.created_at) {
+      const created = new Date(top.created_at.replace("Z", "+00:00"));
+      const ageH = (Date.now() - created.getTime()) / 3600000;
+      const winH = window === "1h" ? 1 : 24;
+      if (ageH < winH) {
+        findings.push({kind: "flag", title: "Pool is younger than the window",
+          detail: "The reference pool was created " + ageH.toFixed(1) + "h ago, so the " + window + " figures cover its whole life, not a full " + window + " of trading.",
+          evidence: [["pool created", top.created_at], ["pool age", ageH.toFixed(1) + "h"]]});
+      }
+    }
+    if ((classification === "token-specific move" || classification === "mixed market + token-specific move") &&
+        (spike === null || spike < 2.0) && (buyRatio === null || (0.8 <= buyRatio && buyRatio <= 1.25))) {
+      findings.push({kind: "gap", title: "No identifiable driver in the available data",
+        detail: "The residual move is real, but neither abnormal volume nor one-sided buy/sell pressure shows up in the fetched data. MoveScope does not invent a cause (news, social posts and whale wallets are outside this data), so the driver is reported as unidentified.",
+        evidence: [["residual", pct2(residualPp)], ["volume intensity", spike === null ? "n/a" : spike.toFixed(2) + "x"], ["buy ratio", buyRatio === null ? "n/a" : buyRatio.toFixed(2)]]});
+    }
+  }
+
+  if (onchain) {
+    const auth = ["mint authority: " + (!onchain.mint_authority ? "none (revoked)" : onchain.mint_authority),
+                  "freeze authority: " + (!onchain.freeze_authority ? "none (revoked)" : onchain.freeze_authority)];
+    const ev = [["decimals", String(onchain.decimals)], ["total supply", group(onchain.supply_ui, 2)]];
+    if (onchain.largest) {
+      const lg = onchain.largest;
+      ev.push(["largest account share (upper bound, incl. pool vaults)", lg.top1_pct.toFixed(2) + "%"]);
+      ev.push(["top-10 accounts share", lg.top10_pct.toFixed(2) + "%"]);
+    } else {
+      ev.push(["holder concentration", "unavailable — public RPC rate-limits getTokenLargestAccounts"]);
+    }
+    findings.push({kind: "onchain", title: "Onchain mint facts (Solana RPC)", detail: auth.join("; ") + ".", evidence: ev});
+  }
+
+  const headlines = {
+    "no significant move": meta.symbol + " barely moved over " + window + " (" + pct2(tokenPct) + "); nothing to explain.",
+    "market-led move": meta.symbol + " moved " + pct2(tokenPct) + " over " + window + ", mostly with the market: SOL itself moved " + pct2(solPct) + ".",
+    "token-specific move": meta.symbol + " moved " + pct2(tokenPct) + " over " + window + " while SOL moved " + pct2(solPct) + " — a token-specific move of " + pct2(residualPp) + ".",
+    "mixed market + token-specific move": meta.symbol + " moved " + pct2(tokenPct) + " over " + window + ": " + pct2(solPct) + " came with SOL, " + pct2(residualPp) + " is token-specific.",
+    "insufficient data": "Not enough data to attribute " + meta.symbol + "'s move.",
+  };
+  return {token: meta, window, generated_at_utc: nowISO(), classification,
+    headline: headlines[classification],
+    decomposition: {token_change_pct: tokenPct, sol_change_pct: solPct, btc_change_pct: btcPct,
+      global_mcap_change_24h_pct: globalChange, beta_component_pp: betaPp, residual_pp: residualPp,
+      volume_window_usd_all_pools: totalVol, volume_intensity_x: spike, buy_ratio: buyRatio,
+      reference_pool: top === null ? null : {address: top.address, name: top.name, dex: top.dex,
+        reserve_usd: top.reserve_usd, reserve_share_pct: topReserveShare, volume_share_pct: topVolShare},
+      pools_considered: pools.length, pool_coverage_note: coverageNote},
+    findings, method: METHOD, sources: S.sources};
+}
+
+/* ---- full run (mirrors cli.py run) ---- */
+async function runAnalysis(mint, window, trendingPool) {
+  S.sources = [];
+  const markets = await cg("/coins/markets", {vs_currency: "usd", ids: "bitcoin,solana", price_change_percentage: "1h,24h"});
+  const betaRaw = {};
+  for (const row of markets) betaRaw[row.id] = {pct_1h: row.price_change_percentage_1h_in_currency, pct_24h: row.price_change_percentage_24h_in_currency, price: row.current_price};
+  const beta = {btc: betaRaw.bitcoin || {}, sol: betaRaw.solana || {}};
+  const glob = (await cg("/global")).data || {};
+  const globalChange = glob.market_cap_change_percentage_24h_usd;
+
+  let pools, coverage, info;
+  if (S.key) { try { [pools, coverage, info] = await fetchPoolsKeyed(mint); } catch (e) { [pools, coverage, info] = await fetchPoolsKeyless(mint); } }
+  else [pools, coverage, info] = await fetchPoolsKeyless(mint);
+  if (trendingPool && !pools.length) { pools = [trendingPool]; coverage = "Trending pool list, page 1."; }
+
+  const meta = {address: mint, name: mint.slice(0, 8) + "…", symbol: "?"};
+  if (info) { meta.name = info.name || meta.name; meta.symbol = info.symbol || meta.symbol; }
+  if (pools.length) {
+    const top = pools.reduce((a, b) => ((b.reserve_usd || 0) > (a.reserve_usd || 0) ? b : a));
+    if (meta.symbol === "?") meta.symbol = symbolFromPoolName(top.name);
+    if (meta.name.endsWith("…")) meta.name = top.name.split("/")[0].trim();
+  }
+  let onchain = null;
+  try {
+    onchain = await mintInfo(mint);
+    onchain.largest = await largestAccounts(mint, onchain.supply_ui);
+  } catch (e) { onchain = null; }
+  return analyze(meta, pools, beta, globalChange, onchain, window, coverage);
+}
+
+/* ---- report rendering (mirrors report.py) ---- */
+function evidenceTable(evidence) {
+  if (!evidence || !evidence.length) return "";
+  return "<table class='ev'>" + evidence.map(([k, v]) => "<tr><td>" + esc(k) + "</td><td>" + esc(v) + "</td></tr>").join("") + "</table>";
+}
+function decompBar(d) {
+  const tok = d.token_change_pct, sol = d.sol_change_pct, res = d.residual_pp;
+  if (tok === null || sol === null || res === null) return "";
+  const total = Math.abs(sol) + Math.abs(res);
+  if (total === 0) return "";
+  const seg = (cls, val) => {
+    const w = Math.abs(val) / total * 100;
+    if (w === 0) return "";
+    const neg = val < 0 ? " neg" : "";
+    const inner = w >= 16 ? "<span>" + pct2(val) + "</span>" : "";
+    return "<div class='seg " + cls + neg + "' style='width:" + w.toFixed(2) + "%'>" + inner + "</div>";
+  };
+  return "<div class='decomp'><div class='decomp-cap'>Decomposition of the move</div>" +
+    "<div class='bar'>" + seg("seg-sol", sol) + seg("seg-res", res) + "</div>" +
+    "<div class='legend'>" +
+    "<span class='li'><i class='sw sw-sol'></i>SOL (beta) <b>" + pct2(sol) + "</b></span>" +
+    "<span class='li'><i class='sw sw-res'></i>Residual <b>" + pct2(res) + "</b></span>" +
+    "<span class='li total'>Token change <b>" + pct2(tok) + "</b></span>" +
+    "</div></div>";
+}
+function renderReport(report) {
+  const t = report.token, d = report.decomposition;
+  const heroNum = d.token_change_pct === null ? "" :
+    "<div class='hero-num " + (d.token_change_pct > 0 ? "pos" : d.token_change_pct < 0 ? "neg" : "flat") + "'>" + pct2(d.token_change_pct) + "</div>";
+  const findings = report.findings.map(f =>
+    "<section class='card kind-" + esc(f.kind) + "'><div class='card-head'><span class='tag'>" + esc(f.kind) + "</span><h3>" + esc(f.title) + "</h3></div><p>" + esc(f.detail) + "</p>" + evidenceTable(f.evidence) + "</section>").join("");
+  const method = report.method.map((m, i) =>
+    "<li><span class='step-no'>" + String(i + 1).padStart(2, "0") + "</span><span class='step-tx'>" + esc(m) + "</span></li>").join("");
+  const sources = report.sources.map(s =>
+    "<tr><td>" + esc(s.kind || "") + "</td><td class='url'>" + esc(s.url || "") + (s.method ? " :: " + esc(s.method) : "") + "</td><td class='ts'>" + esc(s.fetched_at_utc || "") + (s.from_cache ? " (cache)" : "") + "</td></tr>").join("");
+  return "<main>" +
+    "<div class='brandbar'><div class='brand'>Move<i>Scope</i></div><div class='brand-meta'>Token move attribution · Solana</div></div>" +
+    "<h1>Why did " + esc(t.symbol) + " move?</h1>" +
+    "<div class='sub'>" + esc(t.name) + " · mint <code>" + esc(t.address) + "</code> · window " + esc(report.window) + " · generated " + esc(report.generated_at_utc) + " UTC</div>" +
+    "<section class='hero'><div class='hero-row'>" + heroNum +
+      "<div class='hero-side'><p class='headline'>" + esc(report.headline) + "</p>" +
+      "<div class='hero-chip'><span class='chip'>" + esc(report.classification) + "</span></div></div></div>" +
+      decompBar(d) + "</section>" +
+    "<div class='band'>" +
+      "<div class='stat'><span class='lab'>Token change</span><b>" + pct2(d.token_change_pct) + "</b></div>" +
+      "<div class='stat'><span class='lab'>SOL (beta)</span><b>" + pct2(d.sol_change_pct) + "</b></div>" +
+      "<div class='stat'><span class='lab'>Residual</span><b>" + pct2(d.residual_pp) + "</b></div>" +
+      "<div class='stat'><span class='lab'>Volume (" + esc(report.window) + ")</span><b>" + usdR(d.volume_window_usd_all_pools) + "</b></div>" +
+      "<div class='stat'><span class='lab'>Classification</span><br><span class='chip'>" + esc(report.classification) + "</span></div>" +
+    "</div>" +
+    "<h2>Findings</h2>" + findings +
+    "<h2>Method</h2><ul class='method'>" + method + "</ul>" +
+    "<h2>Sources &amp; provenance</h2><p class='sub'>Every figure above comes from one of these fetches. Nothing else was used.</p>" +
+    "<table class='src'>" + sources + "</table>" +
+    "<footer>Data from CoinGecko API. Onchain facts read from a public Solana RPC. MoveScope attributes moves only from fetched market and onchain data; it does not use news or social sources and reports a move as unidentified when the data shows no driver.<br>Built for the Long Tail hackathon (CoinGecko API × Superteam Earn), AI Agents track.</footer>" +
+  "</main>";
+}
+
+/* ---- page wiring ---- */
+const $ = id => document.getElementById(id);
+let curWindow = "24h", lastMint = null, lastTrendingPool = null;
+function setStatus(msg, isErr) { const el = $("tool-status"); el.textContent = msg || ""; el.className = "tool-status" + (isErr ? " err" : ""); }
+function showError(msg) {
+  $("result").innerHTML = "<div class='errbox'><b>The analysis could not be completed.</b><br>" + esc(msg) + "<br><button type='button' id='retry-btn'>Try again</button></div>";
+  $("retry-btn").addEventListener("click", () => { if (lastMint) run(lastMint); });
+}
+async function run(mint, trendingPool) {
+  lastMint = mint; lastTrendingPool = trendingPool || null;
+  const btn = $("go-btn");
+  btn.disabled = true;
+  setStatus("Fetching live data — market context, pools and chain facts…");
+  $("result").innerHTML = "<div class='loading'>Analyzing <b>" + esc(mint.slice(0, 8)) + "…</b> over " + curWindow + " — decomposing the move against SOL beta. This takes a few seconds.</div>";
+  try {
+    const report = await runAnalysis(mint, curWindow, trendingPool);
+    $("result").innerHTML = "<div class='live-lab'><span class='live-pill'>Live result · fetched in your browser · " + esc(report.generated_at_utc) + " UTC</span></div><div class='rs'>" + renderReport(report) + "</div>";
+    setStatus("Done — " + report.token.symbol + ": " + report.classification + " over " + curWindow + ".");
+    $("result").scrollIntoView({behavior: "smooth", block: "start"});
+    window.__lastReport = report;
+  } catch (e) {
+    setStatus("", false);
+    showError("The public APIs are busy right now — the free keyless limits are shared by everyone. Wait a moment and try again. (" + (e.message || e) + ")");
+  } finally { btn.disabled = false; }
+}
+function validMint(m) { return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m); }
+document.addEventListener("DOMContentLoaded", async () => {
+  const params = new URLSearchParams(location.search);
+  S.key = params.get("key") || localStorage.getItem("cg_api_key") || "";
+  if (S.key) $("key-input").value = S.key;
+  if (params.get("window") === "1h" || params.get("window") === "24h") {
+    curWindow = params.get("window");
+    document.querySelectorAll("#window-ctl button").forEach(b => b.classList.toggle("on", b.dataset.window === curWindow));
+  }
+  $("key-save").addEventListener("click", () => {
+    S.key = $("key-input").value.trim();
+    if (S.key) localStorage.setItem("cg_api_key", S.key); else localStorage.removeItem("cg_api_key");
+    setStatus(S.key ? "API key saved in this browser. Run an analysis to use it." : "API key removed.");
+  });
+  $("key-clear").addEventListener("click", () => { S.key = ""; $("key-input").value = ""; localStorage.removeItem("cg_api_key"); setStatus("API key removed."); });
+  $("tool-form").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const m = $("mint-input").value.trim();
+    if (!validMint(m)) { setStatus("That does not look like a Solana mint address (32–44 base58 characters). Paste the token's mint address — not a wallet or a pool address.", true); return; }
+    run(m);
+  });
+  document.querySelectorAll("#window-ctl button").forEach(b => b.addEventListener("click", () => {
+    curWindow = b.dataset.window;
+    document.querySelectorAll("#window-ctl button").forEach(x => x.classList.toggle("on", x === b));
+    if (lastMint) run(lastMint, lastTrendingPool);
+  }));
+  document.querySelectorAll(".chipbtn").forEach(b => b.addEventListener("click", () => { $("mint-input").value = b.dataset.mint; run(b.dataset.mint); }));
+
+  // Trending chips + the automatic example run (top trending token,
+  // like the Python engine's --trending pick).
+  let trending = [];
+  try { trending = await fetchTrendingPools(); } catch (e) { trending = []; }
+  const chipsEl = $("trend-chips");
+  if (trending.length) {
+    chipsEl.innerHTML = "";
+    const seen = new Set();
+    for (const p of trending) {
+      const sym = symbolFromPoolName(p.name);
+      if (seen.has(p.base_mint) || seen.size >= 3) continue;
+      seen.add(p.base_mint);
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chipbtn"; b.textContent = sym; b.dataset.mint = p.base_mint;
+      b.addEventListener("click", () => { $("mint-input").value = p.base_mint; run(p.base_mint); });
+      chipsEl.appendChild(b);
+    }
+  } else chipsEl.innerHTML = "<span class='opt-lab'>unavailable right now</span>";
+
+  const qMint = params.get("mint");
+  if (qMint && validMint(qMint)) { $("mint-input").value = qMint; run(qMint); return; }
+  const pick = pickTrending(trending);
+  if (pick) { $("mint-input").value = pick.base_mint; run(pick.base_mint, pick); }
+  else run("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN");
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+{
+  "token": {
+    "address": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+    "name": "Warren",
+    "symbol": "Warren"
+  },
+  "window": "24h",
+  "generated_at_utc": "2026-12-03T00:35:28Z",
+  "classification": "token-specific move",
+  "headline": "Warren moved +33.72% over 24h while SOL moved -2.30% — a token-specific move of +36.02%.",
+  "decomposition": {
+    "token_change_pct": 33.719,
+    "sol_change_pct": -2.29905,
+    "btc_change_pct": -0.93613,
+    "global_mcap_change_24h_pct": -3.4571283083826136,
+    "beta_component_pp": -2.29905,
+    "residual_pp": 36.01805,
+    "volume_window_usd_all_pools": 7100214.35706475,
+    "volume_intensity_x": 0.13318066352062805,
+    "buy_ratio": 1.388411319176618,
+    "reference_pool": {
+      "address": "3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+      "name": "Warren / BRK.Bx",
+      "dex": "raydium",
+      "reserve_usd": 118992.7703,
+      "reserve_share_pct": 100.0,
+      "volume_share_pct": 100.0
+    },
+    "pools_considered": 1,
+    "pool_coverage_note": "Keyless mode: pool(s) found in CoinGecko's trending pool list; the per-token pools endpoint requires an API key, so pool coverage may be partial."
+  },
+  "findings": [
+    {
+      "kind": "decomposition",
+      "title": "Move decomposition over 24h",
+      "detail": "Token +33.72% = SOL beta -2.30% + token-specific residual +36.02%. BTC moved -0.94% and the total crypto market cap moved -3.46% over 24h (context).",
+      "evidence": [
+        [
+          "token change",
+          "+33.72%"
+        ],
+        [
+          "SOL change (beta)",
+          "-2.30%"
+        ],
+        [
+          "residual",
+          "+36.02%"
+        ],
+        [
+          "classification",
+          "token-specific move"
+        ]
+      ]
+    },
+    {
+      "kind": "volume",
+      "title": "Volume near its own baseline",
+      "detail": "Volume intensity is 0.13x (last-1h volume share of the 24h total, scaled so 1.0 = perfectly uniform flow). Window volume across 1 listed pool(s): $7.10M.",
+      "evidence": [
+        [
+          "volume intensity",
+          "0.13x"
+        ],
+        [
+          "volume 24h (all pools)",
+          "$7.10M"
+        ],
+        [
+          "volume 24h (reference pool)",
+          "$7.10M"
+        ]
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Buy/sell pressure in the reference pool",
+      "detail": "59760 buys vs 43042 sells (1.39 buys per sell), 17927 unique traders in the window.",
+      "evidence": [
+        [
+          "buys",
+          "59760"
+        ],
+        [
+          "sells",
+          "43042"
+        ],
+        [
+          "buy ratio",
+          "1.39"
+        ],
+        [
+          "unique traders",
+          "17927"
+        ]
+      ]
+    },
+    {
+      "kind": "liquidity",
+      "title": "Liquidity depth and pool concentration",
+      "detail": "Reference pool (Warren / BRK.Bx on raydium) holds $119 of $119 total listed liquidity (100.0%) and 100.0% of window volume.",
+      "evidence": [
+        [
+          "reference pool reserve",
+          "$119"
+        ],
+        [
+          "top-pool reserve share",
+          "100.0%"
+        ],
+        [
+          "top-pool volume share",
+          "100.0%"
+        ],
+        [
+          "pools listed",
+          "1"
+        ]
+      ]
+    },
+    {
+      "kind": "onchain",
+      "title": "Onchain mint facts (Solana RPC)",
+      "detail": "mint authority: none (revoked); freeze authority: none (revoked).",
+      "evidence": [
+        [
+          "decimals",
+          "6"
+        ],
+        [
+          "total supply",
+          "20,999,801.72"
+        ],
+        [
+          "holder concentration",
+          "unavailable — public RPC rate-limits getTokenLargestAccounts"
+        ]
+      ]
+    }
+  ],
+  "method": [
+    "Beta = SOL's % change over the same window (CoinGecko /coins/markets); residual = token change - beta.",
+    "Volume intensity compares the last hour's volume with the 24h average hour (CoinGecko onchain pool aggregates).",
+    "Reference pool = the token's largest pool by reserve; volume totals sum every listed pool.",
+    "No news, social or wallet data is used; a move with no signal in this data is reported as unidentified."
+  ],
+  "sources": [
+    {
+      "kind": "coingecko_api",
+      "url": "https://api.coingecko.com/api/v3/onchain/networks/solana/trending_pools?page=1",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:35:10Z",
+      "from_cache": false
+    },
+    {
+      "kind": "coingecko_api",
+      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin%2Csolana&price_change_percentage=1h%2C24h",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:35:13Z",
+      "from_cache": false
+    },
+    {
+      "kind": "coingecko_api",
+      "url": "https://api.coingecko.com/api/v3/global",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:35:15Z",
+      "from_cache": false
+    },
+    {
+      "kind": "coingecko_api",
+      "url": "https://api.coingecko.com/api/v3/onchain/networks/solana/trending_pools?page=1",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:35:17Z",
+      "from_cache": false
+    },
+    {
+      "kind": "solana_rpc",
+      "url": "https://api.mainnet-beta.solana.com",
+      "method": "getAccountInfo",
+      "fetched_at_utc": "2026-12-03T00:35:18Z",
+      "from_cache": false
+    },
+    {
+      "kind": "solana_rpc",
+      "url": "https://api.mainnet-beta.solana.com",
+      "method": "getTokenSupply",
+      "fetched_at_utc": "2026-12-03T00:35:18Z",
+      "from_cache": false
+    }
+  ]
+}

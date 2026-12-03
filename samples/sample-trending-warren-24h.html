@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoveScope — why did Warren move?</title>
+<style>
+  :root {
+    --ink: #0a0c11;
+    --surface: #10131c;
+    --surface2: #141927;
+    --line: #232a3d;
+    --line-soft: #1a2030;
+    --text: #eceef4;
+    --body: #b7becd;
+    --muted: #7d8698;
+    --accent: #8b7cf6;
+    --accent-ink: #c9c2fb;
+    --pos: #43bd7f;
+    --neg: #e26055;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--ink); color: var(--text);
+    font-family: "Inter", "SF Pro Text", -apple-system,
+    "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial,
+    sans-serif; margin: 0; padding: 40px 24px 64px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased; }
+  main { max-width: 920px; margin: 0 auto; }
+  .brandbar { display: flex; justify-content: space-between;
+    align-items: baseline; gap: 16px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--line); }
+  .brand { font-size: .78rem; font-weight: 800;
+    letter-spacing: .22em; text-transform: uppercase; }
+  .brand i { color: var(--accent); font-style: normal; }
+  .brand-meta { color: var(--muted); font-size: .78rem;
+    letter-spacing: .04em; white-space: nowrap; }
+  h1 { font-size: 2.1rem; font-weight: 750; letter-spacing: -.022em;
+    line-height: 1.12; margin: 26px 0 8px; }
+  h2 { font-size: .8rem; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--muted);
+    margin: 44px 0 14px; }
+  .sub { color: var(--muted); font-size: .88rem; line-height: 1.6; }
+  .sub code { color: var(--body); font-size: .8rem;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    word-break: break-all; }
+  .hero { background: linear-gradient(180deg, var(--surface2),
+    var(--surface)); border: 1px solid var(--line);
+    border-radius: 18px; padding: 30px 32px 26px; margin: 24px 0 0; }
+  .hero-row { display: flex; align-items: flex-start;
+    gap: 12px 34px; flex-wrap: wrap; }
+  .hero-num { font-size: clamp(3.2rem, 8vw, 4.6rem);
+    font-weight: 800; letter-spacing: -.03em; line-height: .98;
+    flex: none; font-variant-numeric: tabular-nums; }
+  .hero-num.pos { color: var(--pos); }
+  .hero-num.neg { color: var(--neg); }
+  .hero-side { flex: 1 1 320px; min-width: 260px; padding-top: 6px; }
+  .headline { font-size: 1.24rem; line-height: 1.45; margin: 0;
+    font-weight: 550; letter-spacing: -.008em; }
+  .hero-chip { margin-top: 16px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 12px 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(139,124,246,.5);
+    background: rgba(139,124,246,.12); color: var(--accent-ink);
+    font-size: .82rem; font-weight: 650; line-height: 1.3; }
+  .chip::before { content: ""; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--accent); flex: none; }
+  .decomp { margin: 26px 0 2px; padding-top: 20px;
+    border-top: 1px solid var(--line-soft); }
+  .decomp-cap { font-size: .72rem; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px; }
+  .decomp .bar { display: flex; height: 26px; border-radius: 7px;
+    overflow: hidden; background: #0c0f18;
+    border: 1px solid var(--line-soft); }
+  .seg { display: flex; align-items: center; justify-content: center;
+    min-width: 0; }
+  .seg span { font-size: .76rem; font-weight: 700; color: #0b0f1c;
+    white-space: nowrap; padding: 0 8px; }
+  .seg-sol { background: #5d5680; }
+  .seg-sol span { color: #e9e5fb; }
+  .seg-res { background: var(--accent); }
+  .seg.neg { background-image: repeating-linear-gradient(45deg,
+    rgba(9,11,17,.42) 0 6px, transparent 6px 12px); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 24px;
+    margin-top: 10px; font-size: .84rem; color: var(--muted); }
+  .legend .li { display: inline-flex; align-items: center; gap: 7px; }
+  .legend b { color: var(--text); font-weight: 650; }
+  .legend .total { margin-left: auto; }
+  .sw { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .sw-sol { background: #5d5680; }
+  .sw-res { background: var(--accent); }
+  .band { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.3fr;
+    margin-top: 22px; border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line); }
+  .band .stat { padding: 16px 18px 15px; }
+  .band .stat + .stat { border-left: 1px solid var(--line-soft); }
+  .band b { display: block; font-size: 1.32rem; font-weight: 700;
+    margin-top: 6px; letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums; }
+  .band .lab { color: var(--muted); font-size: .7rem; font-weight: 650;
+    text-transform: uppercase; letter-spacing: .11em; }
+  .band .stat .chip { margin-top: 8px; }
+  .card { background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px 24px 16px; margin: 12px 0; }
+  .card-head { display: flex; align-items: center; gap: 12px;
+    margin-bottom: 9px; }
+  .card h3 { margin: 0; font-size: 1.02rem; font-weight: 650;
+    letter-spacing: -.005em; }
+  .tag { flex: none; font-size: .66rem; font-weight: 750;
+    letter-spacing: .13em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 5px; color: var(--muted);
+    border: 1px solid var(--line); background: var(--surface2); }
+  .kind-flag .tag { color: #e7b958; border-color: rgba(231,185,88,.4); }
+  .kind-gap .tag { color: #ef8d84; border-color: rgba(239,141,132,.4); }
+  .kind-volume .tag, .kind-flow .tag { color: #6fd598;
+    border-color: rgba(111,213,152,.35); }
+  .kind-onchain .tag { color: var(--accent-ink);
+    border-color: rgba(139,124,246,.45); }
+  .card p { margin: 0 0 12px; line-height: 1.62; color: var(--body);
+    font-size: .96rem; }
+  table.ev, table.src { border-collapse: collapse; width: 100%;
+    font-size: .88rem; font-variant-numeric: tabular-nums; }
+  table.ev td, table.src td { border-top: 1px solid var(--line-soft);
+    padding: 7px 8px; vertical-align: top; line-height: 1.5; }
+  table.ev td:first-child { color: var(--muted); width: 42%;
+    padding-left: 0; }
+  table.ev td:last-child, table.src td:last-child {
+    padding-right: 0; }
+  table.src td:first-child { color: var(--muted); padding-left: 0;
+    white-space: nowrap; }
+  td.url { word-break: break-all; color: var(--accent-ink);
+    font-size: .8rem; }
+  td.ts { color: var(--muted); white-space: nowrap; }
+  ul.method { margin: 0; padding: 0; list-style: none; }
+  ul.method li { display: flex; gap: 18px; align-items: baseline;
+    padding: 13px 0; border-top: 1px solid var(--line-soft); }
+  ul.method li:first-child { border-top: 0; padding-top: 2px; }
+  .step-no { flex: none; width: 2.2em; font-size: 1.3rem;
+    font-weight: 800; letter-spacing: -.01em; color: var(--accent);
+    font-variant-numeric: tabular-nums; line-height: 1; }
+  .step-tx { line-height: 1.6; color: var(--body);
+    font-size: .94rem; }
+  footer { margin-top: 44px; color: var(--muted); font-size: .85rem;
+    border-top: 1px solid var(--line); padding-top: 16px;
+    line-height: 1.65; }
+  a { color: var(--accent-ink); }
+  @media (max-width: 720px) {
+    body { padding: 26px 14px 44px; }
+    h1 { font-size: 1.62rem; }
+    .hero { padding: 22px 20px 20px; border-radius: 14px; }
+    .headline { font-size: 1.1rem; }
+    .band { grid-template-columns: repeat(2, 1fr); }
+    .band .stat { border-top: 1px solid var(--line-soft); }
+    .band .stat:nth-child(-n+2) { border-top: 0; }
+    .band .stat:nth-child(odd) { border-left: 0; }
+    .card { padding: 16px 17px 12px; }
+    .legend .total { margin-left: 0; }
+    td.ts { white-space: normal; }
+    .brand-meta { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="brandbar">
+    <div class="brand">Move<i>Scope</i></div>
+    <div class="brand-meta">Token move attribution · Solana</div>
+  </div>
+  <h1>Why did Warren move?</h1>
+  <div class="sub">Warren · mint <code>F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4</code>
+    · window 24h · generated
+    2026-12-03T00:35:28Z UTC</div>
+
+  <section class="hero">
+    <div class="hero-row">
+      <div class='hero-num pos'>+33.72%</div>
+      <div class="hero-side">
+        <p class="headline">Warren moved +33.72% over 24h while SOL moved -2.30% — a token-specific move of +36.02%.</p>
+        <div class="hero-chip"><span class="chip">token-specific move</span></div>
+      </div>
+    </div>
+
+  <div class="decomp">
+    <div class="decomp-cap">Decomposition of the move</div>
+    <div class="bar"><div class='seg seg-sol neg' style='width:6.00%'></div><div class='seg seg-res' style='width:94.00%'><span>+36.02%</span></div></div>
+    <div class="legend">
+      <span class="li"><i class="sw sw-sol"></i>SOL (beta)
+        <b>-2.30%</b></span>
+      <span class="li"><i class="sw sw-res"></i>Residual
+        <b>+36.02%</b></span>
+      <span class="li total">Token change <b>+33.72%</b></span>
+    </div>
+  </div>
+  </section>
+  <div class="band">
+    <div class="stat"><span class="lab">Token change</span>
+      <b>+33.72%</b></div>
+    <div class="stat"><span class="lab">SOL (beta)</span>
+      <b>-2.30%</b></div>
+    <div class="stat"><span class="lab">Residual</span>
+      <b>+36.02%</b></div>
+    <div class="stat"><span class="lab">Volume (24h)</span>
+      <b>$7,100,214</b></div>
+    <div class="stat"><span class="lab">Classification</span><br>
+      <span class="chip">token-specific move</span></div>
+  </div>
+
+  <h2>Findings</h2>
+  
+      <section class="card kind-decomposition">
+        <div class="card-head">
+          <span class="tag">decomposition</span>
+          <h3>Move decomposition over 24h</h3>
+        </div>
+        <p>Token +33.72% = SOL beta -2.30% + token-specific residual +36.02%. BTC moved -0.94% and the total crypto market cap moved -3.46% over 24h (context).</p>
+        <table class='ev'><tr><td>token change</td><td>+33.72%</td></tr><tr><td>SOL change (beta)</td><td>-2.30%</td></tr><tr><td>residual</td><td>+36.02%</td></tr><tr><td>classification</td><td>token-specific move</td></tr></table>
+      </section>
+      <section class="card kind-volume">
+        <div class="card-head">
+          <span class="tag">volume</span>
+          <h3>Volume near its own baseline</h3>
+        </div>
+        <p>Volume intensity is 0.13x (last-1h volume share of the 24h total, scaled so 1.0 = perfectly uniform flow). Window volume across 1 listed pool(s): $7.10M.</p>
+        <table class='ev'><tr><td>volume intensity</td><td>0.13x</td></tr><tr><td>volume 24h (all pools)</td><td>$7.10M</td></tr><tr><td>volume 24h (reference pool)</td><td>$7.10M</td></tr></table>
+      </section>
+      <section class="card kind-flow">
+        <div class="card-head">
+          <span class="tag">flow</span>
+          <h3>Buy/sell pressure in the reference pool</h3>
+        </div>
+        <p>59760 buys vs 43042 sells (1.39 buys per sell), 17927 unique traders in the window.</p>
+        <table class='ev'><tr><td>buys</td><td>59760</td></tr><tr><td>sells</td><td>43042</td></tr><tr><td>buy ratio</td><td>1.39</td></tr><tr><td>unique traders</td><td>17927</td></tr></table>
+      </section>
+      <section class="card kind-liquidity">
+        <div class="card-head">
+          <span class="tag">liquidity</span>
+          <h3>Liquidity depth and pool concentration</h3>
+        </div>
+        <p>Reference pool (Warren / BRK.Bx on raydium) holds $119 of $119 total listed liquidity (100.0%) and 100.0% of window volume.</p>
+        <table class='ev'><tr><td>reference pool reserve</td><td>$119</td></tr><tr><td>top-pool reserve share</td><td>100.0%</td></tr><tr><td>top-pool volume share</td><td>100.0%</td></tr><tr><td>pools listed</td><td>1</td></tr></table>
+      </section>
+      <section class="card kind-onchain">
+        <div class="card-head">
+          <span class="tag">onchain</span>
+          <h3>Onchain mint facts (Solana RPC)</h3>
+        </div>
+        <p>mint authority: none (revoked); freeze authority: none (revoked).</p>
+        <table class='ev'><tr><td>decimals</td><td>6</td></tr><tr><td>total supply</td><td>20,999,801.72</td></tr><tr><td>holder concentration</td><td>unavailable — public RPC rate-limits getTokenLargestAccounts</td></tr></table>
+      </section>
+
+  <h2>Method</h2>
+  <ul class="method"><li><span class='step-no'>01</span><span class='step-tx'>Beta = SOL&#x27;s % change over the same window (CoinGecko /coins/markets); residual = token change - beta.</span></li><li><span class='step-no'>02</span><span class='step-tx'>Volume intensity compares the last hour&#x27;s volume with the 24h average hour (CoinGecko onchain pool aggregates).</span></li><li><span class='step-no'>03</span><span class='step-tx'>Reference pool = the token&#x27;s largest pool by reserve; volume totals sum every listed pool.</span></li><li><span class='step-no'>04</span><span class='step-tx'>No news, social or wallet data is used; a move with no signal in this data is reported as unidentified.</span></li></ul>
+
+  <h2>Sources &amp; provenance</h2>
+  <p class="sub">Every figure above comes from one of these fetches.
+  Nothing else was used.</p>
+  <table class="src"><tr><td>coingecko_api</td><td class='url'>https://api.coingecko.com/api/v3/onchain/networks/solana/trending_pools?page=1</td><td class='ts'>2026-12-03T00:35:10Z</td></tr><tr><td>coingecko_api</td><td class='url'>https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&amp;ids=bitcoin%2Csolana&amp;price_change_percentage=1h%2C24h</td><td class='ts'>2026-12-03T00:35:13Z</td></tr><tr><td>coingecko_api</td><td class='url'>https://api.coingecko.com/api/v3/global</td><td class='ts'>2026-12-03T00:35:15Z</td></tr><tr><td>coingecko_api</td><td class='url'>https://api.coingecko.com/api/v3/onchain/networks/solana/trending_pools?page=1</td><td class='ts'>2026-12-03T00:35:17Z</td></tr><tr><td>solana_rpc</td><td class='url'>https://api.mainnet-beta.solana.com :: getAccountInfo</td><td class='ts'>2026-12-03T00:35:18Z</td></tr><tr><td>solana_rpc</td><td class='url'>https://api.mainnet-beta.solana.com :: getTokenSupply</td><td class='ts'>2026-12-03T00:35:18Z</td></tr></table>
+
+  <footer>
+    Data from CoinGecko API. Onchain facts read from a public Solana
+    RPC. MoveScope attributes moves only from fetched market and
+    onchain data; it does not use news or social sources and reports
+    a move as unidentified when the data shows no driver.<br>
+    Built for the Long Tail hackathon (CoinGecko API × Superteam
+    Earn), AI Agents track.
+  </footer>
+</main>
+</body>
+</html>
